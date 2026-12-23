@@ -31,7 +31,13 @@ button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.head h2{margin:0}
 dialog{width:min(700px,94vw);max-height:88vh;padding:22px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:20px}dialog::backdrop{background:#070a1cbb}
 .cfg{display:grid;grid-template-columns:160px 1fr;gap:10px;align-items:center;margin:10px 0}@media(max-width:600px){.cfg{grid-template-columns:1fr}}
-nav{display:flex;gap:10px;margin-top:16px}nav button[aria-current]{background:var(--soft);border-color:var(--acc);font-weight:700}
+nav{display:flex;align-items:flex-end;margin-top:16px;position:relative;z-index:1}
+nav button{border:0;border-radius:14px 14px 0 0;background:none;padding:9px 28px;color:var(--mute)}
+nav button[aria-current]{background:var(--card);color:var(--ink);font-weight:700;border:2px solid var(--acc);border-bottom:0;padding:15px 34px 13px;margin-bottom:-2px}
+.folder{background:var(--card);border:2px solid var(--acc);border-radius:0 18px 18px 18px;padding:0 16px 16px}
+.mode{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px;padding:0;border:0}.mode legend{font-weight:700;padding:0;margin-bottom:8px}
+.mode label{display:flex;gap:8px;align-items:center;font-weight:500;cursor:pointer}.mode input{margin:0;padding:0;width:16px;height:16px;accent-color:var(--acc)}
+#conv{display:inline-flex;gap:10px;align-items:center;padding:11px 22px;font-size:16px}
 #sin,#sout{min-height:190px;font-family:"IBM Plex Mono",Consolas,monospace}
 #list{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:12px}
 table{width:100%;border-collapse:collapse;min-width:720px}th,td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
@@ -56,7 +62,7 @@ td textarea{min-width:200px;min-height:38px;padding:6px 8px}.link{border:0;backg
 </style></head><body><main>
 <header><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Cdefs%3E%3ClinearGradient%20id%3D%27g%27%20x1%3D%270%27%20y1%3D%270%27%20x2%3D%271%27%20y2%3D%271%27%3E%3Cstop%20offset%3D%270%27%20stop-color%3D%27%234d8dff%27/%3E%3Cstop%20offset%3D%271%27%20stop-color%3D%27%235bdbbb%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2719%27%20fill%3D%27url%28%23g%29%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2741%27%20text-anchor%3D%27middle%27%20font-family%3D%27Arial%2Csans-serif%27%20font-weight%3D%27900%27%20font-size%3D%2726%27%20textLength%3D%2748%27%20lengthAdjust%3D%27spacingAndGlyphs%27%20fill%3D%27%23061326%27%3EIOC%3C/text%3E%3C/svg%3E" alt="" width="56" height="56"><div><div class="kicker">SOC investigation workspace</div><h1>IOC Desk</h1><p>Paste your indicators, pick your sources, investigate.</p></div></header>
 <nav><button id="t1" aria-current="page">Search</button><button id="t2">Sanitize</button></nav>
-<div id="p1"><div id="stats"></div>
+<div class="folder"><div id="p1"><div id="stats"></div>
 <div class="top">
 <section>
 <h2>Indicators</h2>
@@ -84,9 +90,10 @@ td textarea{min-width:200px;min-height:38px;padding:6px 8px}.link{border:0;backg
 </div>
 <div id="p2" hidden><section><h2>Sanitize IOCs</h2>
 <textarea id="sin" aria-label="IOCs to sanitize" placeholder="Paste IOCs, one per line"></textarea>
-<div class="row"><button class="go" id="df">Defang (safe to share)</button><button id="rf">Refang (ready to search)</button><label><input type="checkbox" id="dd"> Remove duplicates</label></div>
+<div class="row"><fieldset class="mode"><legend>Mode</legend><label><input type="radio" name="mode" id="mdf" checked> Defang (make safe)</label><label><input type="radio" name="mode" id="mrf"> Refang (restore)</label></fieldset></div>
+<div class="row"><button class="go" id="conv"><span aria-hidden="true">⇄</span>Convert</button><label><input type="checkbox" id="dd"> Remove duplicates</label><span id="sinfo" role="status"></span></div>
 <p>Result</p><textarea id="sout" aria-label="Sanitized result"></textarea>
-<div class="row"><button id="scopy">Copy result</button><button id="send">Use in search</button></div></section></div>
+<div class="row"><button id="scopy">Copy result</button><button id="send">Use in search</button></div></section></div></div>
 </main>
 <dialog id="ipd" aria-labelledby="ih"><h2 id="ih">Internal IP found</h2><p>These are private or internal addresses. Searching sends them to public sites.</p><ul id="ips"></ul><p>Are you sure you want to search them?</p><div class="row"><button id="no">No, let me remove them</button><button class="go" id="yes">Yes, search</button></div></dialog>
 <dialog id="dlg" aria-labelledby="dh"><div class="head"><h2 id="dh">Tool settings</h2><button id="close">Close</button></div>
@@ -248,10 +255,11 @@ for(const k of sel){const n=notes[k];if(v)n.verdict=v;if(t)n.note=$("bm").checke
 const c=sel.size;sel.clear();$("bn").value="";$("bv").value="";refresh();toast("Updated",`${c} IOC${c>1?"s":""} changed`)};
 function page(p){$("p1").hidden=p!==1;$("p2").hidden=p!==2;$("t1").toggleAttribute("aria-current",p===1);$("t2").toggleAttribute("aria-current",p===2)}
 $("t1").onclick=()=>page(1);$("t2").onclick=()=>page(2);
-function clean(fn){let a=$("sin").value.split(/[\n\t]/).map(x=>x.trim().replace(/^([-*•]|\d+[.)])\s+/,"")).filter(Boolean).map(fn);
+function clean(){let a=$("sin").value.split(/[\n\t]/).map(x=>x.trim().replace(/^([-*•]|\d+[.)])\s+/,"")).filter(Boolean).map($("mrf").checked?refang:defang);
 const n=a.length;if($("dd").checked){const seen=new Set();a=a.filter(x=>!seen.has(x.toLowerCase())&&seen.add(x.toLowerCase()))}
-$("sout").value=a.join("\n");toast(`${a.length} IOCs ready`,n>a.length?`${n-a.length} duplicates removed`:"Check the result before using it")}
-$("df").onclick=()=>clean(defang);$("rf").onclick=()=>clean(refang);
+$("sout").value=a.join("\n");$("sinfo").textContent=n?`${a.length} IOCs ${$("mrf").checked?"refanged":"defanged"}`+(n>a.length?`, ${n-a.length} duplicates removed`:""):""}
+$("conv").onclick=clean;
+$("sin").oninput=$("mdf").onchange=$("mrf").onchange=$("dd").onchange=()=>{$("sout").value="";$("sinfo").textContent=""};
 $("scopy").onclick=()=>navigator.clipboard.writeText($("sout").value).then(()=>toast("Copied","Result is on your clipboard"),()=>toast("Copy failed","Select the text and copy it"));
 $("send").onclick=()=>{if(!$("sout").value)return;$("in").value=$("sout").value.split("\n").map(refang).join("\n");page(1);refresh()};
 drawTools();refresh();
